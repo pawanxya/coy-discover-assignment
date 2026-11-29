@@ -37,16 +37,34 @@ const people = [
   ["Yamini", 23, "Jaipur", "Building a life with more tiny adventures in it.", ["Road trips", "Art", "Cafes"], false]
 ];
 
-await mongoose.connect(config.mongoUri);
 if (config.isProduction && process.env.ALLOW_SEED !== "true") {
   throw new Error("Refusing to seed production. Run with ALLOW_SEED=true only for the initial demo-data seed.");
 }
-await Profile.deleteMany({ seedData: true });
-await Swipe.deleteMany({ userId: CURRENT_USER_ID });
-await Match.deleteMany({ userId: CURRENT_USER_ID });
-await Profile.insertMany(people.map(([name, age, location, bio, interests, likedCurrentUser], index) => ({
-  name, age, location, bio, interests, likedCurrentUser, seedData: true,
-  photo: `https://i.pravatar.cc/800?img=${index + 10}`
-})));
-console.log("Seeded 30 demo profiles and reset demo decisions.");
-await mongoose.disconnect();
+
+async function seed() {
+  await mongoose.connect(config.mongoUri);
+
+  try {
+    await Profile.deleteMany({ seedData: true });
+    await Swipe.deleteMany({ userId: CURRENT_USER_ID });
+    await Match.deleteMany({ userId: CURRENT_USER_ID });
+    await Profile.insertMany(people.map(([name, age, location, bio, interests, likedCurrentUser], index) => ({
+      name,
+      age,
+      location,
+      bio,
+      interests,
+      likedCurrentUser,
+      seedData: true,
+      photo: `https://i.pravatar.cc/800?img=${index + 10}`
+    })));
+    console.log("Seeded 30 demo profiles and reset demo decisions.");
+  } finally {
+    await mongoose.disconnect();
+  }
+}
+
+seed().catch((error) => {
+  console.error("Seeding failed:", error.message);
+  process.exitCode = 1;
+});

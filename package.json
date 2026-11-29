@@ -1,14 +1,21 @@
 {
   "name": "coy-discover-assignment",
   "private": true,
-  "engines": { "node": ">=20" },
-  "workspaces": ["client", "server"],
+  "engines": {
+    "node": ">=20"
+  },
+  "workspaces": [
+    "client",
+    "server"
+  ],
   "scripts": {
     "dev": "concurrently \"npm run dev --workspace server\" \"npm run dev --workspace client\"",
     "seed": "npm run seed --workspace server",
     "start": "npm run start --workspace server",
     "build": "npm run build --workspace client",
-    "check": "npm run build && node --check server/src/index.js && node --check server/src/routes/discover.js && node --check server/src/seed.js"
+    "check": "npm run build && node --check server/src/config.js && node --check server/src/index.js && node --check server/src/models/Match.js && node --check server/src/models/Profile.js && node --check server/src/models/Swipe.js && node --check server/src/routes/discover.js && node --check server/src/seed.js"
   },
-  "devDependencies": { "concurrently": "^9.1.2" }
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
 }

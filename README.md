@@ -7,7 +7,7 @@ A mobile-first Discover experience with swipe gestures, private incoming likes, 
 - Client: React 18 + Vite
 - API: Node 20 + Express + Mongoose
 - Database: MongoDB (local or Atlas)
-- Deployment: Render/Railway as one full-stack service, or Vercel/Netlify static client plus a Render/Railway API
+- Deployment: Render as one full-stack service
 
 ## Local setup
 
@@ -20,7 +20,7 @@ npm run seed
 npm run dev
 ```
 
-Open `http://localhost:5173`. `npm run seed` inserts 30 demo profiles and resets only the demo user’s swipe/match records. The UI-only preview remains available at `http://localhost:5173/?preview=1` when the API is not running.
+Open `http://localhost:5173`. `npm run seed` inserts 30 demo profiles and resets only the demo user’s swipe/match records.
 
 ## Environment variables
 
@@ -31,8 +31,7 @@ Copy `.env.example` to `.env`. Never commit `.env`.
 | `MONGODB_URI` | Yes | Local URI or MongoDB Atlas connection string. |
 | `PORT` | No | API port; defaults to `4000`. Hosting providers normally supply this. |
 | `NODE_ENV` | Production | Set to `production` in deployed API services. |
-| `CLIENT_ORIGIN` | If client/API are separate | Comma-separated frontend origins, e.g. `https://app.example.com`. Use the full `https://` URL without a trailing slash. |
-| `VITE_API_URL` | If client/API are separate | Full API base URL ending in `/api`, e.g. `https://api.example.com/api`. It is baked in at frontend build time. |
+| `CLIENT_ORIGIN` | Render | The full deployed app origin, e.g. `https://your-app.onrender.com`, without a trailing slash. |
 | `ALLOW_SEED` | Only once in production | Temporarily set to `true` only while running the initial production seed. Remove it immediately afterward. |
 
 ## API
@@ -46,22 +45,16 @@ Copy `.env.example` to `.env`. Never commit `.env`.
 
 The assignment assumes one signed-in demo user. `CURRENT_USER_ID` in `server/src/config.js` is the isolated seam to replace with session/JWT middleware in a multi-user product.
 
-## Deploy as one service (recommended): Render or Railway
+## Deploy to Render
 
-This configuration builds React and lets Express serve `client/dist`, so frontend and API share one domain.
+The Render Blueprint builds React and lets Express serve `client/dist`, so frontend and API share one domain.
 
 1. Push this repository to GitHub.
 2. Create a MongoDB Atlas database and create a database user. In Atlas Network Access, allow your host (temporarily `0.0.0.0/0` is acceptable for an assignment; restrict it later).
-3. On Render, create a Blueprint from `render.yaml`, or on Railway deploy the repository (it reads `railway.json` / `Dockerfile`).
-4. Add these environment variables in the provider dashboard:
+3. On Render, create a Blueprint from `render.yaml` and connect this repository.
+4. Set `MONGODB_URI` to the Atlas connection string and `CLIENT_ORIGIN` to the Render service URL in the Render dashboard. The Blueprint sets `NODE_ENV=production`.
 
-   ```text
-   MONGODB_URI=<your Atlas connection string>
-   NODE_ENV=production
-   CLIENT_ORIGIN=https://<your deployed domain>
-   ```
-
-5. Deploy. The build command is `npm ci && npm run build`; start command is `npm run start`. The health endpoint is `/api/health`.
+5. Deploy. The build command is `npm ci && npm run build`; the start command is `npm run start`. Check `/api/health` for database readiness.
 6. Seed once from a trusted terminal using the production connection string:
 
    ```powershell
@@ -73,13 +66,6 @@ This configuration builds React and lets Express serve `client/dist`, so fronten
 
    Remove `ALLOW_SEED` afterward. Do not make the seed command part of a deploy hook because it resets the demo user’s decisions.
 
-## Deploy split frontend/API: Vercel or Netlify + Render/Railway
-
-1. Deploy `server` through Render/Railway using the steps above. Set `CLIENT_ORIGIN` to the final Vercel/Netlify URL.
-2. In Vercel or Netlify, choose **`client` as the root/base directory**.
-3. Set `VITE_API_URL=https://<your-api-domain>/api` in the frontend provider’s build environment.
-4. Deploy the client. `client/vercel.json` and `client/netlify.toml` handle the SPA fallback route.
-
 ## Production safeguards included
 
 - Strict origin allow-list CORS, configurable with `CLIENT_ORIGIN`
@@ -89,9 +75,12 @@ This configuration builds React and lets Express serve `client/dist`, so fronten
 - Database-aware health check and graceful MongoDB shutdown
 - Unique database indexes prevent duplicate swipes/matches
 - Seed data tagged separately and blocked in production unless explicitly approved
-- Dockerfile, Render blueprint, Railway config, and static-host route fallbacks
 
-## Product suggestions
+## Part A: Product suggestions
 
-1. **Shared-context prompts**: Optional prompts with one-tap reply suggestions give matches a simple, private way to start a conversation.
-2. **Privacy controls and block/report**: Visibility, location/college filters, blocking, and reporting make Coy’s mutual-only promise safer and more trustworthy.
+1. **Opt-in Discover feed:** Let people discover profiles through shared interests or college/city, while keeping likes private until they are mutual. Coy’s current flow relies on already knowing someone’s phone number or email, so a discovery feed could help people meet beyond their existing contacts without weakening its privacy promise.
+2. **Invite progress tracker:** Show whether each invited friend has joined and completed the required step, and explain when a free slot is earned. The current reward asks three friends to join and add a crush; clearer progress would reduce confusion and encourage referrals.
+
+## Part B: Discover app
+
+The Home tab is intentionally blank. Discover shows one profile at a time; the Matches tab lists mutual matches only. Swipes are saved in MongoDB and previously swiped profiles do not return to the feed.

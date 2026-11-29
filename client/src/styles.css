@@ -4,3 +4,26 @@
 .card.exit-pass { animation: swipe-out-left .25s ease-in forwards; pointer-events: none; }
 @keyframes swipe-out-right { to { transform: translateX(130vw) rotate(24deg); opacity: 0; } }
 @keyframes swipe-out-left { to { transform: translateX(-130vw) rotate(-24deg); opacity: 0; } }
+.photo-fallback { position: absolute; inset: 0; display: grid; place-items: center; background: radial-gradient(circle at 50% 32%, #c9aaa0, #756a72 75%); color: rgba(255,255,255,.82); font: 700 clamp(120px, 30vw, 220px)/1 'Playfair Display', serif; }
+@media (max-height: 850px) {
+  main { padding-top: 12px; padding-bottom: 88px; }
+  header { margin-bottom: 14px; }
+  .section-heading { margin-bottom: 12px; }
+  .deck { height: min(52vh, 450px); min-height: 280px; }
+  .actions { margin: 12px 0 7px; }
+  .action { width: 54px; height: 54px; }
+}
+.deck { height: min(47vh, 440px); min-height: 280px; }
+@media (min-width: 700px) { .deck { height: min(48vh, 460px); } }
+@media (max-height: 850px) { .deck { height: min(40vh, 340px); min-height: 250px; } }
+.deck { height: min(42vh, 300px); min-height: 220px; }
+@media (max-height: 550px) {
+  .deck { height: min(42vh, 220px); min-height: 190px; }
+  .card-copy { padding: 14px; }
+  .name-row h2 { font-size: 26px; }
+  .location { margin: 4px 0 8px; font-size: 12px; }
+  .card-copy > p:not(.location) { font-size: 12px; margin-bottom: 8px; }
+  .tags span { font-size: 10px; padding: 4px 7px; }
+  .actions { margin: 8px 0 4px; }
+  .action { width: 48px; height: 48px; }
+}

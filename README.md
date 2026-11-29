@@ -1,68 +1,98 @@
 # Coy Discover
 
-A mobile-first swipe discovery app built as the Part B companion to the Coy SDE Intern assignment. It uses a single demo user, seeded mock profiles, and a small Express API backed by MongoDB.
+A mobile-first profile discovery prototype built for the Coy SDE Intern assignment. It pairs a swipe-based React interface with an Express API and MongoDB persistence. The app assumes one logged-in demo user, as allowed by the brief.
 
-## What I would add to Coy (Part A)
+## At a glance
 
-After going through phone OTP sign-in, adding a crush, email verification, sharing an invite link, and viewing the extra-slots screen, I would prioritize:
+| Area | Choice |
+| --- | --- |
+| Client | React 18, Vite |
+| API | Node.js 20+, Express |
+| Database | MongoDB with Mongoose |
+| Hosting | Render blueprint; Express serves the built client |
+| Demo data | 30 fictional, seeded profiles |
 
-1. **A clear invite and slot progress tracker.** Show the reward requirements before someone shares a link, then show progress such as `2 of 3 invites complete`. Keep the progress limited to referral steps; never expose anyone's crushes or private likes. The current flow has several steps before a slot is earned, so a simple progress view would make the reward easier to understand and reduce uncertainty about what to do next.
-2. **A thoughtful first step after a mutual match.** Offer optional conversation starters based on profile interests, or a low-pressure prompt both people can respond to. Adding a crush and getting a match creates the connection, but a gentle next step helps people turn that reveal into a real conversation without exposing unmatched likes.
+## Part A — Product recommendations
 
-## Part B: Discover
+After going through phone OTP sign-in, adding a crush, email verification, sharing an invite link, and viewing the extra-slots screen, I would prioritize these two improvements:
 
-### Features
+1. **Make invite rewards easier to track.** Show the requirements for earning an extra slot before a user shares an invite, then show simple progress such as `2 of 3 eligible invites complete`. This flow has multiple steps, so clear progress would help people understand what remains and when a slot is awarded. Keep it focused on referral progress; never expose an invitee's crushes or private likes.
+2. **Help people start a conversation after a mutual match.** Offer optional, low-pressure openers based on interests both people chose to share. A mutual match creates the connection, but a suggested first step can make it easier to act on that connection without revealing unmatched likes.
 
-- 30 seeded profiles with a photo, bio, location, and interests.
-- One profile at a time, with drag gestures and Like/Pass buttons.
-- Swipe decisions persist in MongoDB; swiped profiles are removed from the feed.
-- A match is created only when the demo user likes a profile that has already liked them.
-- The Matches tab only returns mutual matches. Incoming likes are never included in the feed response.
-- Home is intentionally blank, as requested in the assignment.
-- Responsive layout, image fallback, loading/error states, and an empty-feed state.
+## Part B — Discover experience
 
-### How the app works
+### What a reviewer can try
+
+- Browse one profile at a time, with drag-to-swipe on touch screens and Like/Pass buttons.
+- Pass on a profile, refresh the page, and confirm it does not return.
+- Like profiles and see a match screen only when interest is mutual.
+- Open Matches and see mutual matches only.
+- Visit Home; it is intentionally blank to match the assignment brief.
+
+The seed data includes profiles that have already liked the demo user. To demonstrate a match, like a profile whose `likedCurrentUser` value is `true` in [`server/src/seed.js`](server/src/seed.js). That value is used by the server only and is never returned in a feed response.
+
+### Architecture
 
 ```text
-React + Vite client
-       │ same-origin /api requests
-       ▼
-Express API ── Mongoose ── MongoDB
+React + Vite
+     │  /api requests
+     ▼
+Express routes ── Mongoose models ── MongoDB
+     │
+     └── serves client/dist in production
 ```
 
-1. On load, the client requests the feed and saved matches.
-2. The API builds the feed by excluding profile IDs already present in the demo user's swipe records. It returns a public profile shape and omits the internal `likedCurrentUser` field.
-3. A Like or Pass is written to the `Swipe` collection. A like creates a `Match` only if that profile's internal seed flag indicates mutual interest.
-4. The client removes the swiped card from the current deck and shows match feedback if the API reports a mutual match. On later page loads, it fetches the updated feed and saved matches from MongoDB.
+### How a swipe works
 
-`server/src/config.js` defines `CURRENT_USER_ID` as the assignment's single-user seam. A real multi-user product would replace it with an authenticated user from session or token middleware.
+1. The client loads the feed and saved matches from the API.
+2. [`GET /api/feed`](server/src/routes/discover.js) excludes profiles with an existing swipe for the demo user.
+3. When the user chooses Like or Pass, [`POST /api/swipe`](server/src/routes/discover.js) validates and saves that decision.
+4. A Like creates a match only when the profile has already liked the demo user. The API returns match details only at that point.
+5. The client advances the card. On a later page load, it fetches the persisted feed and matches again.
 
-## Project layout
+### Privacy and data integrity
+
+- Feed responses use an explicit public-profile shape; internal `likedCurrentUser` data is not serialized.
+- Incoming likes are not exposed by the feed or Matches API unless the demo user likes back.
+- Compound unique indexes prevent duplicate swipes and duplicate matches for a user/profile pair.
+- Invalid IDs, invalid actions, and repeated swipes receive explicit API errors.
+
+The main data models are [`Profile`](server/src/models/Profile.js), [`Swipe`](server/src/models/Swipe.js), and [`Match`](server/src/models/Match.js). The assignment's single-user assumption is isolated as `CURRENT_USER_ID` in [`server/src/config.js`](server/src/config.js); a multi-user product would derive the user ID from authenticated request context instead.
+
+## Project structure
 
 ```text
 client/
   src/
     components/
-      MatchModal.jsx       # New mutual-match feedback
-      MatchesView.jsx      # Mutual matches list and empty state
-      ProfileCard.jsx      # Profile display and pointer-based swipe gesture
-    api.js                 # Browser requests to the backend
-    App.jsx                # Tabs, screen state, and swipe flow
+      MatchModal.jsx       # Feedback shown after a mutual match
+      MatchesView.jsx      # Mutual-match list and empty state
+      ProfileCard.jsx      # Profile UI and pointer-based swipe gesture
+    api.js                 # Client API requests
+    App.jsx                # Tabs, data loading, and swipe flow
     main.jsx               # React entry point
-    styles.css             # Responsive app styles
+    styles.css             # Responsive styling
 server/
   src/
-    models/                # Profile, Swipe, and Match schemas/indexes
-    routes/discover.js     # Feed, swipe, and matches endpoints
+    models/                # Mongoose schemas and indexes
+    routes/discover.js     # Feed, swipe, and match endpoints
     config.js              # Environment and demo-user configuration
-    index.js               # Express middleware, API, and production static serving
-    seed.js                # 30 mock profiles and demo-data reset
-render.yaml                # Single-service Render deployment
+    index.js               # Express setup and production static serving
+    seed.js                # Fictional profiles and demo reset
+render.yaml                # Render service configuration
 ```
 
 ## Run locally
 
-Prerequisites: Node.js 20+, npm, and MongoDB running locally.
+### Requirements
+
+- Node.js 20 or newer
+- npm
+- MongoDB Community Server running locally, or a MongoDB Atlas URI
+
+### Start the app
+
+From the repository root in PowerShell:
 
 ```powershell
 copy .env.example .env
@@ -73,20 +103,20 @@ npm run dev
 
 Open `http://localhost:5173`. Vite serves the client and proxies `/api` requests to Express on port `4000`.
 
-> **Demo reset:** `npm run seed` replaces seeded profiles and clears the demo user's swipes and matches. Use it when you want to restart the demo; don't run it against data you want to keep.
+> **Resetting the demo:** `npm run seed` recreates seeded profiles and clears the demo user's swipes and matches. Run it when you want a clean demo; it will reset those decisions.
 
-## API
+## API contract
 
 | Method | Route | Purpose |
 | --- | --- | --- |
-| `GET` | `/api/feed` | Return profiles the demo user has not swiped on. |
-| `POST` | `/api/swipe` | Save a Like or Pass; return a match only when interest is mutual. |
-| `GET` | `/api/matches` | Return the demo user's mutual matches. |
-| `GET` | `/api/health` | Report API and MongoDB readiness for deployment checks. |
+| `GET` | `/api/feed` | Unswiped public profiles for the demo user |
+| `POST` | `/api/swipe` | Save a Like or Pass and return a match if mutual |
+| `GET` | `/api/matches` | List mutual matches only |
+| `GET` | `/api/health` | Report API and MongoDB readiness |
 
-`/feed`, `/swipe`, and `/matches` are also available without the `/api` prefix for the assignment endpoints.
+The assignment routes are also available without the `/api` prefix: `/feed`, `/swipe`, and `/matches`.
 
-Example request:
+Example `POST /api/swipe` body:
 
 ```json
 {
@@ -95,29 +125,29 @@ Example request:
 }
 ```
 
-The action must be `like` or `pass`. Repeated swipes are rejected, and unique database indexes protect against duplicate decisions or matches.
+`action` must be `like` or `pass`. A successful swipe returns `{ "match": null }` when there is no mutual match, or match details when there is one.
 
 ## Environment variables
 
-Copy `.env.example` to `.env` for local work. Never commit `.env` or paste production credentials into GitHub.
+Copy [`.env.example`](.env.example) to `.env` for local development. Keep `.env` and production credentials out of Git.
 
-| Variable | Required | Description |
+| Variable | Required | Purpose |
 | --- | --- | --- |
-| `MONGODB_URI` | Yes | Local MongoDB URI or MongoDB Atlas connection string. |
-| `PORT` | No | API port; defaults to `4000`. Render provides this automatically. |
-| `CLIENT_ORIGIN` | For deployment | Allowed browser origin, e.g. `https://your-app.onrender.com`. |
-| `NODE_ENV` | For deployment | Set to `production` on the hosted service. |
-| `ALLOW_SEED` | First production seed only | Temporarily set to `true` when running the seed command in production; remove it afterward. |
+| `MONGODB_URI` | Yes | Local MongoDB URI or MongoDB Atlas connection string |
+| `PORT` | No | API port; defaults to `4000`. Render provides this in production. |
+| `CLIENT_ORIGIN` | Production | Allowed browser origin, such as `https://your-app.onrender.com` |
+| `NODE_ENV` | Production | Set to `production` on the hosted service |
+| `ALLOW_SEED` | First production seed only | Temporarily set to `true` to allow a production seed; remove afterward |
 
 ## Deploy to Render
 
-The Render Blueprint builds the React app and serves its static files from Express, so the client and API use one service and domain.
+The [`render.yaml`](render.yaml) blueprint builds the React client and runs Express as a single web service. Express serves `client/dist`, so the app and API share one origin.
 
-1. Push this repository to GitHub and create a MongoDB Atlas database/user.
-2. Create a Render Blueprint from `render.yaml` and connect the repository.
-3. Set `MONGODB_URI` and `CLIENT_ORIGIN` in the Render dashboard. The Blueprint sets `NODE_ENV=production`; Render supplies `PORT`.
-4. Deploy and verify `https://your-app.onrender.com/api/health`.
-5. Seed the demo profiles once from a trusted terminal using the production MongoDB URI:
+1. Create a MongoDB Atlas database and database user.
+2. In Render, create a Blueprint from this repository.
+3. Set `MONGODB_URI` to the Atlas connection string and `CLIENT_ORIGIN` to the deployed Render URL. The blueprint sets `NODE_ENV=production`; Render supplies `PORT`.
+4. Deploy and check `https://your-app.onrender.com/api/health`.
+5. Seed the demo profiles once from a trusted terminal:
 
    ```powershell
    $env:MONGODB_URI="<your Atlas connection string>"
@@ -126,19 +156,20 @@ The Render Blueprint builds the React app and serves its static files from Expre
    npm run seed
    ```
 
-   Remove `ALLOW_SEED` from the terminal and Render environment afterward. The seed command resets demo swipes and matches, so do not configure it as a deploy hook.
+   Remove `ALLOW_SEED` afterward. Do not run the seed command as a deploy hook: it resets demo swipes and matches.
 
-## Checks
+## Validation
+
+Run the repository check from the root:
 
 ```powershell
 npm run check
 ```
 
-This builds the client and syntax-checks the server files.
+It builds the client and syntax-checks the server files. The repository does not currently include an automated API integration-test suite.
 
 ## Scope and next steps
 
-- Authentication is intentionally omitted: the assignment assumes one logged-in user. `CURRENT_USER_ID` isolates that assumption for a future auth integration.
-- Profiles are mock data and photo URLs use a placeholder-image service.
-- Production deployment requires a reachable MongoDB Atlas instance and the environment variables above.
-- Before turning this demo into a real multi-user product, add authentication, per-user profile/privacy controls, and automated API integration tests.
+- **Authentication:** intentionally omitted because the assignment assumes one logged-in user.
+- **Profiles:** fictional demo data with placeholder photo URLs.
+- **Before a multi-user launch:** add authentication, per-user profile/privacy controls, and automated API integration tests.

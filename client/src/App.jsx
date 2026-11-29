@@ -1,131 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { getFeed, getMatches, swipe } from "./api.js";
+import MatchModal from "./components/MatchModal.jsx";
+import MatchesView from "./components/MatchesView.jsx";
+import ProfileCard from "./components/ProfileCard.jsx";
 
-const SWIPE_THRESHOLD = 90;
 const EXIT_ANIMATION_MS = 250;
 
 const Icon = ({ children }) => <span aria-hidden="true">{children}</span>;
-
-function ProfileCard({ profile, onSwipe, busy, exitAction }) {
-  const [start, setStart] = useState(null);
-  const [delta, setDelta] = useState(0);
-  const [photoFailed, setPhotoFailed] = useState(false);
-
-  const handlePointerDown = (event) => {
-    if (busy || exitAction) return;
-    event.currentTarget.setPointerCapture(event.pointerId);
-    setStart(event.clientX);
-  };
-
-  const handlePointerMove = (event) => {
-    if (start !== null) setDelta(event.clientX - start);
-  };
-
-  const handlePointerUp = () => {
-    const action = Math.abs(delta) > SWIPE_THRESHOLD
-      ? delta > 0 ? "like" : "pass"
-      : null;
-
-    setStart(null);
-    if (action && !busy) onSwipe(action);
-    else setDelta(0);
-  };
-
-  const resetPointer = () => {
-    setStart(null);
-    setDelta(0);
-  };
-
-  const label = delta > 40 ? "LIKE" : delta < -40 ? "PASS" : "";
-
-  return (
-    <article
-      className={`card${exitAction ? ` exit-${exitAction}` : ""}`}
-      style={{ transform: `translateX(${delta}px) rotate(${delta / 20}deg)` }}
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={handlePointerUp}
-      onPointerCancel={resetPointer}
-    >
-      {photoFailed ? (
-        <div className="photo-fallback" aria-hidden="true">
-          {profile.name.charAt(0)}
-        </div>
-      ) : (
-        <img
-          src={profile.photo}
-          alt={`${profile.name}'s profile`}
-          draggable="false"
-          onError={() => setPhotoFailed(true)}
-        />
-      )}
-      {label && <div className={`swipe-label ${label.toLowerCase()}`}>{label}</div>}
-      <div className="card-gradient" />
-      <div className="card-copy">
-        <div className="name-row">
-          <h2>{profile.name}, {profile.age}</h2>
-          <span className="verified" aria-label="Verified">✓</span>
-        </div>
-        <p className="location">⌖ {profile.location}</p>
-        <p>{profile.bio}</p>
-        <div className="tags">
-          {profile.interests.map((interest) => <span key={interest}>{interest}</span>)}
-        </div>
-      </div>
-    </article>
-  );
-}
-
-function MatchModal({ profile, onClose }) {
-  return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="It's a match">
-      <section className="match-modal">
-        <div className="sparkles">✦ ✧ ✦</div>
-        <p className="eyebrow">YOU LIKED EACH OTHER</p>
-        <h2>It’s a match!</h2>
-        <div className="match-photos">
-          <img src={profile.photo} alt="New match" />
-          <div className="you">You</div>
-        </div>
-        <p>You and {profile.name} can now get to know each other.</p>
-        <button className="primary" onClick={onClose}>Keep discovering</button>
-      </section>
-    </div>
-  );
-}
-
-function Matches({ matches, loading }) {
-  return (
-    <section className="matches">
-      <div className="section-heading">
-        <div>
-          <p className="eyebrow">YOUR CONNECTIONS</p>
-          <h1>Matches</h1>
-        </div>
-        <span>{matches.length}</span>
-      </div>
-      {loading ? (
-        <p className="soft">Loading matches…</p>
-      ) : matches.length ? (
-        <div className="match-grid">
-          {matches.map(({ id, profile }) => (
-            <article className="match" key={id}>
-              <img src={profile.photo} alt="" />
-              <h3>{profile.name}</h3>
-              <p>{profile.location}</p>
-            </article>
-          ))}
-        </div>
-      ) : (
-        <div className="matches-empty">
-          <div>♡</div>
-          <h2>Connections start here</h2>
-          <p>When someone likes you back, they’ll appear here. No guessing, no exposed likes.</p>
-        </div>
-      )}
-    </section>
-  );
-}
 
 export default function App() {
   const [tab, setTab] = useState("discover");
@@ -264,7 +145,7 @@ export default function App() {
             )}
           </section>
         )}
-        {tab === "matches" && <Matches matches={matches} loading={status === "loading"} />}
+        {tab === "matches" && <MatchesView matches={matches} loading={status === "loading"} />}
       </div>
 
       <nav aria-label="Main navigation">

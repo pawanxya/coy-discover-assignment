@@ -14,10 +14,10 @@ A mobile-first profile discovery prototype built for the Coy SDE Intern assignme
 
 ## Part A — Product recommendations
 
-After going through phone OTP sign-in, adding a crush, email verification, sharing an invite link, and viewing the extra-slots screen, I would prioritize these two improvements:
+After going through phone OTP sign-in, adding a crush, email verification, sharing an invite link, and viewing the extra-slots screen, I would prioritize:
 
-1. **Make invite rewards easier to track.** Show the requirements for earning an extra slot before a user shares an invite, then show simple progress such as `2 of 3 eligible invites complete`. This flow has multiple steps, so clear progress would help people understand what remains and when a slot is awarded. Keep it focused on referral progress; never expose an invitee's crushes or private likes.
-2. **Help people start a conversation after a mutual match.** Offer optional, low-pressure openers based on interests both people chose to share. A mutual match creates the connection, but a suggested first step can make it easier to act on that connection without revealing unmatched likes.
+1. **Show invite and extra-slot progress.** Explain the eligibility requirements before a user shares an invite, then show progress such as `2 of 3 eligible invites complete`. The reward depends on several steps, so a clear checklist would help users understand what remains and when a slot is earned. Keep the tracker limited to referral progress; never reveal an invitee's crushes or private likes.
+2. **Offer a gentle first step after a mutual match.** Give both people the option to use a conversation starter based on interests they chose to share. A mutual match creates an opportunity to connect, but starting the conversation can feel awkward; a prompt helps turn that moment into an easy next step without exposing unmatched likes.
 
 ## Part B — Discover experience
 

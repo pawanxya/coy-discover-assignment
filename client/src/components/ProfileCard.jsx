@@ -60,7 +60,6 @@ export default function ProfileCard({ profile, onSwipe, busy, exitAction }) {
       <div className="card-copy">
         <div className="name-row">
           <h2>{profile.name}, {profile.age}</h2>
-          <span className="verified" aria-label="Verified">✓</span>
         </div>
         <p className="location">⌖ {profile.location}</p>
         <p>{profile.bio}</p>
